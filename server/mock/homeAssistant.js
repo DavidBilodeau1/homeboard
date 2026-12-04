@@ -155,6 +155,32 @@ function serviceResponse(ids, build) {
   return { changed_states: [], service_response: Object.fromEntries(ids.map((id) => [id, build(id)])) }
 }
 
+const DAY_MS = 86_400_000
+
+/** A summer-to-winter curve of daily statistics since June 1 for a demo sensor, by what its id suggests. */
+function demoStatistics(id) {
+  const year = new Date().getFullYear()
+  const from = Date.UTC(year, 5, 1, 4)
+  const rows = []
+  for (let start = from, i = 0; start < Date.now(); start += DAY_MS, i++) {
+    const season = Math.sin(Math.PI * Math.min(i, 180) / 180)
+    const wobble = Math.sin(i * 1.7) * 2
+    const mean = id.includes('air') ? 30 + 60 * Math.abs(Math.sin(i / 9)) : id.includes('pool') ? 18 + 10 * season + wobble / 2 : -8 + 34 * season + wobble
+    rows.push({ start, mean, min: mean - 4, max: mean + (id.includes('air') ? 25 : 5) })
+  }
+  return rows
+}
+
+/** The few websocket commands plugins send, answered with demo data. */
+export async function mockHaCommand(command) {
+  const ids = command.statistic_ids ?? []
+  if (command.type === 'recorder/statistics_during_period') return Object.fromEntries(ids.map((id) => [id, demoStatistics(id)]))
+  if (command.type === 'recorder/get_statistics_metadata') {
+    return ids.map((id) => ({ statistic_id: id, statistics_unit_of_measurement: id.includes('air') ? null : '°C' }))
+  }
+  throw new Error(`mock HA has no ${command.type}`)
+}
+
 export function mockHaRouter() {
   const router = express.Router()
   const ok = (res) => res.json([])

@@ -2,6 +2,7 @@ import { WebSocket } from 'ws'
 
 const RECONNECT_MS = 5000
 const KEEPALIVE_MS = 30_000
+const COMMAND_TIMEOUT_MS = 30_000
 
 /** Forwards `/api/ha/*` to HA's REST API with the server-held token. */
 export function haProxy({ url, token }) {
@@ -26,6 +27,29 @@ export function haProxy({ url, token }) {
 export const haFetch = ({ apiUrl, token }) => (apiPath, init = {}) => fetch(`${apiUrl}${apiPath}`, {
   ...init,
   headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json', ...init.headers },
+})
+
+/** Sends one websocket command (e.g. long-term statistics, which REST lacks) on a short-lived connection. */
+export const haCommand = ({ url, token }) => (command) => new Promise((resolve, reject) => {
+  const ha = new WebSocket(`${url.replace(/^http/, 'ws')}/api/websocket`)
+  const finish = (settle, value) => {
+    clearTimeout(timer)
+    ha.terminate()
+    settle(value)
+  }
+  const timer = setTimeout(() => finish(reject, new Error(`Home Assistant ${command.type}: timed out`)), COMMAND_TIMEOUT_MS)
+  ha.on('message', (data) => {
+    let message
+    try { message = JSON.parse(data.toString()) } catch { return }
+    if (message.type === 'auth_required') ha.send(JSON.stringify({ type: 'auth', access_token: token }))
+    else if (message.type === 'auth_ok') ha.send(JSON.stringify({ id: 1, ...command }))
+    else if (message.type === 'auth_invalid') finish(reject, new Error('Home Assistant websocket auth failed'))
+    else if (message.type === 'result' && message.id === 1) {
+      if (message.success) finish(resolve, message.result)
+      else finish(reject, new Error(`Home Assistant ${command.type}: ${message.error?.message ?? 'failed'}`))
+    }
+  })
+  ha.on('error', (e) => finish(reject, e))
 })
 
 /** Calls `onStateChanged(entityId, newState)` for every HA state change; reconnects forever. */

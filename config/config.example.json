@@ -238,6 +238,14 @@
           "name": "Doorbell",
           "entity": "binary_sensor.front_door_visitor"
         }
+      ],
+      "outdoor": {
+        "temperature": "sensor.feels_like_temperature",
+        "air": "sensor.air_quality_index",
+        "pool": "sensor.pool_temperature"
+      },
+      "hide": [
+        "dentist"
       ]
     }
   }

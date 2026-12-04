@@ -4,9 +4,9 @@ import path from 'path'
 import { fileURLToPath } from 'url'
 import { createAuth } from './auth.js'
 import { createConfigStore } from './config.js'
-import { haFetch, haProxy, subscribeToStateChanges } from './homeAssistant.js'
+import { haCommand, haFetch, haProxy, subscribeToStateChanges } from './homeAssistant.js'
 import { createEntityFilter, createLiveUpdates } from './liveUpdates.js'
-import { mockHaEvents, mockHaRouter } from './mock/homeAssistant.js'
+import { mockHaCommand, mockHaEvents, mockHaRouter } from './mock/homeAssistant.js'
 import { photosRouter } from './photos.js'
 import { PLUGINS, describeService, pluginStatus } from './plugins/index.js'
 import { validateConfig } from './validate.js'
@@ -40,6 +40,7 @@ const isEnabled = (id) => currentConfig.plugins?.[id]?.enabled === true
 
 // in MOCK mode the demo HA answers on this server's own /api/ha (auth is off)
 const ha = haFetch(MOCK ? { apiUrl: `http://127.0.0.1:${PORT}/api/ha` } : { apiUrl: `${HA.url}/api`, token: HA.token })
+const command = MOCK ? mockHaCommand : haCommand(HA)
 
 const app = express()
 app.set('trust proxy', true)
@@ -88,6 +89,7 @@ const pluginContext = (plugin) => ({
   config: () => currentConfig,
   enabled: () => isEnabled(plugin.id),
   ha,
+  haCommand: command,
 })
 
 const servablePlugins = PLUGINS.filter((plugin) => pluginStatus(plugin, MOCK).available)
