@@ -65,6 +65,9 @@ describe('validateConfig', () => {
     expect(validateConfig(withPlugin('garbage', { collections: [{ entity: 'sensor.x' }] }))).toMatch(/collections/)
     expect(validateConfig(withPlugin('wrapped', { track: [{ entity: 'binary_sensor.x' }] }))).toMatch(/plugins\.wrapped: track/)
     expect(validateConfig(withPlugin('wrapped', { track: [{ name: 'Pool', entity: 'sensor.pool' }] }))).toMatch(/track entities/)
+    expect(validateConfig(withPlugin('wrapped', { hide: 'physio' }))).toMatch(/hide/)
+    expect(validateConfig(withPlugin('wrapped', { outdoor: { pool: 7 } }))).toMatch(/outdoor/)
+    expect(validateConfig(withPlugin('wrapped', { chip: 'yes' }))).toMatch(/chip/)
   })
 
   it('accepts an enabled plugin before it is set up', () => {

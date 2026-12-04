@@ -8,7 +8,7 @@ const PAGE_SIZE = 250
 const MAX_PAGES = 50
 const ASSET_ID = /^[0-9a-f-]{36}$/i
 
-const immichFetch = (path, init = {}) => fetch(`${IMMICH_URL}/api${path}`, {
+export const immichFetch = (path, init = {}) => fetch(`${IMMICH_URL}/api${path}`, {
   ...init,
   headers: { 'x-api-key': IMMICH_API_KEY, 'Content-Type': 'application/json', ...init.headers },
 })

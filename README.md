@@ -37,7 +37,7 @@ The core, using only built-in HA domains:
 | Air quality | an AQI tile and a header alert | an air quality index sensor |
 | Vaccination campaign | a header alert when Québec's flu/COVID campaign opens | nothing beyond HA |
 | Floor plan | a to-scale plan of your home with devices on it | nothing beyond HA |
-| Year Wrapped | a daily journal of the home, for a yearly recap | nothing beyond HA |
+| Year Wrapped | a Spotify-Wrapped-style recap of the year on phones, and a daily journal for the next ones | nothing beyond HA (Immich for photos) |
 
 Turn plugins on in **Settings → Plugins**. A plugin whose server connection is
 missing says which environment variables to set. Each enabled plugin gets its
@@ -198,8 +198,28 @@ each source last said and can bring the alert back.
 On the page, *Rearrange* drags rooms (they snap to walls and each other), edits
 dimensions, and places any HA entity as a tappable device.
 
-**Year Wrapped.** While the plugin is on, the server keeps a journal of what the
-home did each day, for a Spotify-Wrapped-style recap at the end of the year. It
+**Year Wrapped.** In December and January, phones get a chip in the header
+that opens the year's recap as full-screen stories: tap to go on, hold to
+pause, swipe down to close, and share the closing card as a picture. Larger
+screens never show the chip; Settings has a preview. The recap comes from what
+Home Assistant and Immich already keep:
+
+- the calendars: events per month and weekday, the busiest day, the titles that
+  came back at least 3 times, and the longest multi-day events. Titles holding
+  one of the *words to hide* never appear;
+- the meal lists' checked items and when they were checked;
+- the long-term statistics of an outdoor temperature, an air quality and a pool
+  sensor: hottest and coldest days, the pool's warmest, days above the Air
+  quality plugin's threshold (50 without it). A series in °F, even labelled °C,
+  is converted;
+- with the Immich plugin on, the year's timeline photos: how many, on how many
+  days, in how many cities, and the busiest day as a mosaic.
+
+A section without data is left out, and the server answers from a one-hour
+cache (`MOCK_WRAPPED=1` serves a fixed demo recap).
+
+While the plugin is on, the server also keeps a journal of what the home did
+each day, for the recaps of the years to come. It
 tracks the dashboard's lists, lights, locks, alarm, thermostat and reward
 counters, plus any detector, list, light or counter added in its Settings tab.
 Each day it keeps totals only: items added and checked on each list (by name),
@@ -226,7 +246,8 @@ needs, provide a `router` (served at `/api/plugins/<id>` while enabled), a
 slideshow `photoSource`, and `watch(context)` returning `{ start, stop,
 onStateChange(entityId, newState) }`, which hears every Home Assistant state
 change while the plugin is enabled. The context also gives `ha(path, init)` for
-HA's REST API, the current `config()` and whether the plugin is `enabled()`.
+HA's REST API, `haCommand(command)` for one websocket command (e.g. long-term
+statistics), the current `config()` and whether the plugin is `enabled()`.
 
 ## Translations
 
