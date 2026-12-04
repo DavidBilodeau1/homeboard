@@ -37,6 +37,7 @@ The core, using only built-in HA domains:
 | Air quality | an AQI tile and a header alert | an air quality index sensor |
 | Vaccination campaign | a header alert when Québec's flu/COVID campaign opens | nothing beyond HA |
 | Floor plan | a to-scale plan of your home with devices on it | nothing beyond HA |
+| Year Wrapped | a daily journal of the home, for a yearly recap | nothing beyond HA |
 
 Turn plugins on in **Settings → Plugins**. A plugin whose server connection is
 missing says which environment variables to set. Each enabled plugin gets its
@@ -197,6 +198,17 @@ each source last said and can bring the alert back.
 On the page, *Rearrange* drags rooms (they snap to walls and each other), edits
 dimensions, and places any HA entity as a tappable device.
 
+**Year Wrapped.** While the plugin is on, the server keeps a journal of what the
+home did each day, for a Spotify-Wrapped-style recap at the end of the year. It
+tracks the dashboard's lists, lights, locks, alarm, thermostat and reward
+counters, plus any detector, list, light or counter added in its Settings tab.
+Each day it keeps totals only: items added and checked on each list (by name),
+how long each light stayed on (and how much of that after midnight), detections
+and unlocks by hour, alarm modes, thermostat setpoint changes, and each
+counter's best value and resets. The journal lives in `config/journal/<year>.json`,
+is saved once a minute and on shutdown, and catches up after a restart: a light
+found off ends its on-time at the last save.
+
 ## Writing a plugin
 
 A plugin has a client half in `src/plugins/<id>/` and, when it needs one, a
@@ -210,8 +222,11 @@ and a `Settings` panel. Entity-based plugins use `useEntityState` and
 `useTrackedEntities` from the store to get live states.
 
 The server plugin can `validate(settings)`, declare the external `service` it
-needs, provide a `router` (served at `/api/plugins/<id>` while enabled) and a
-slideshow `photoSource`.
+needs, provide a `router` (served at `/api/plugins/<id>` while enabled), a
+slideshow `photoSource`, and `watch(context)` returning `{ start, stop,
+onStateChange(entityId, newState) }`, which hears every Home Assistant state
+change while the plugin is enabled. The context also gives `ha(path, init)` for
+HA's REST API, the current `config()` and whether the plugin is `enabled()`.
 
 ## Translations
 

@@ -6,12 +6,14 @@ import garbage from './garbage.js'
 import hockey from './hockey.js'
 import immich from './immich.js'
 import vaccines from './vaccines/index.js'
+import wrapped from './wrapped/index.js'
 
 /**
  * Each plugin may have: `validate(settings)`, the env-configured external `service` it talks to,
- * a `router(context)` served at /api/plugins/<id> while enabled, and a slideshow `photoSource(context)`.
+ * a `router(context)` served at /api/plugins/<id> while enabled, a slideshow `photoSource(context)`, and
+ * `watch(context)`: `{ start, stop, onStateChange(entityId, newState) }`, told of every HA state change while enabled.
  */
-export const PLUGINS = [frigate, expensave, immich, hockey, garbage, airQuality, vaccines, floorPlan]
+export const PLUGINS = [frigate, expensave, immich, hockey, garbage, airQuality, vaccines, floorPlan, wrapped]
 
 /** Whether the server can serve the plugin, and whether it does so with demo data. */
 export function pluginStatus(plugin, mock) {

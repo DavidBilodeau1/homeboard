@@ -1,0 +1,13 @@
+{
+  "wrapped.plugin.title": "Year Wrapped",
+  "wrapped.plugin.description": "Keeps a daily journal of the home (lists, lights, doors, cameras, thermostat) for a yearly recap.",
+  "wrapped.settings.hint": "Each day, the journal keeps totals of what the tracked entities did: items added and checked on each list, how long each light stayed on, motion and doorbell detections by hour, door unlocks, alarm arming, thermostat changes and counter records. It keeps daily totals, never a log of every event, in config/journal/<year>.json.",
+  "wrapped.settings.tracked": "Tracked",
+  "wrapped.settings.nothingTracked": "Nothing yet: add lists, lights or detectors to the dashboard or below.",
+  "wrapped.settings.trackHint": "The dashboard's lists, lights, locks, alarm, thermostat and reward counters are tracked automatically. Add anything else here, such as camera person, animal and vehicle detectors or the doorbell.",
+  "wrapped.journal.saveFirst": "Save with the plugin turned on to start the journal.",
+  "wrapped.journal.starting": "The journal starts within a minute.",
+  "wrapped.journal.running_one": "{year} journal recording since {since}: {count} day recorded.",
+  "wrapped.journal.running_other": "{year} journal recording since {since}: {count} days recorded.",
+  "wrapped.journal.error": "The journal can't start: {error}. It tries again every 5 minutes."
+}
