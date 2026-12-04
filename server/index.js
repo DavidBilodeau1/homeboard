@@ -4,7 +4,7 @@ import path from 'path'
 import { fileURLToPath } from 'url'
 import { createAuth } from './auth.js'
 import { createConfigStore } from './config.js'
-import { haProxy, subscribeToStateChanges } from './homeAssistant.js'
+import { haFetch, haProxy, subscribeToStateChanges } from './homeAssistant.js'
 import { createEntityFilter, createLiveUpdates } from './liveUpdates.js'
 import { mockHaEvents, mockHaRouter } from './mock/homeAssistant.js'
 import { photosRouter } from './photos.js'
@@ -32,6 +32,14 @@ const auth = createAuth({
   secret: env.SESSION_SECRET,
   secretFile: path.join(configStore.dir, '.hb_session_secret'),
 })
+
+// read once per change, not on every Home Assistant event
+let currentConfig = configStore.tryRead() ?? {}
+configStore.onChange(() => { currentConfig = configStore.tryRead() ?? currentConfig })
+const isEnabled = (id) => currentConfig.plugins?.[id]?.enabled === true
+
+// in MOCK mode the demo HA answers on this server's own /api/ha (auth is off)
+const ha = haFetch(MOCK ? { apiUrl: `http://127.0.0.1:${PORT}/api/ha` } : { apiUrl: `${HA.url}/api`, token: HA.token })
 
 const app = express()
 app.set('trust proxy', true)
@@ -77,6 +85,9 @@ const pluginContext = (plugin) => ({
   dataDir: configStore.dir,
   canWrite: EDITOR_ENABLED,
   settings: () => configStore.pluginSettings(plugin.id),
+  config: () => currentConfig,
+  enabled: () => isEnabled(plugin.id),
+  ha,
 })
 
 const servablePlugins = PLUGINS.filter((plugin) => pluginStatus(plugin, MOCK).available)
@@ -103,13 +114,37 @@ app.get('*', (req, res) => {
 const server = createServer(app)
 const live = createLiveUpdates(server, { isAuthorized: (req) => !!auth.sessionUser(req) })
 const isRelevant = createEntityFilter(configStore)
-const forward = (entityId) => isRelevant(entityId) && live.broadcast(entityId)
+const watchers = servablePlugins.filter((p) => p.watch).map((plugin) => ({ id: plugin.id, watcher: plugin.watch(pluginContext(plugin)) }))
 
-if (MOCK) mockHaEvents.on('state_changed', forward)
-else subscribeToStateChanges(HA, forward)
+/** Runs a plugin's watcher hook without letting its failure reach the HA connection or the shutdown. */
+const guarded = (id, hook) => {
+  try {
+    hook()
+  } catch (e) {
+    console.warn(`[${id}] ${e.message}`)
+  }
+}
+
+const onStateChanged = (entityId, newState) => {
+  if (isRelevant(entityId)) live.broadcast(entityId)
+  for (const { id, watcher } of watchers) {
+    if (isEnabled(id)) guarded(id, () => watcher.onStateChange(entityId, newState))
+  }
+}
+
+if (MOCK) mockHaEvents.on('state_changed', onStateChanged)
+else subscribeToStateChanges(HA, onStateChanged)
+
+const shutdown = () => {
+  for (const { id, watcher } of watchers) guarded(id, () => watcher.stop())
+  process.exit(0)
+}
+process.on('SIGTERM', shutdown)
+process.on('SIGINT', shutdown)
 
 server.listen(PORT, () => {
   console.log(`[homeboard] listening on :${PORT}${MOCK ? ' (MOCK mode)' : ` → ${HA.url}`}`)
   for (const plugin of PLUGINS.filter((p) => p.service)) console.log(`[homeboard] ${describeService(plugin, MOCK)}`)
   console.log(`[homeboard] auth ${AUTH_ENABLED ? `ENABLED via ${PUBLIC_URL}` : 'DISABLED (set PUBLIC_URL to enable)'}`)
+  for (const { watcher } of watchers) watcher.start()
 })

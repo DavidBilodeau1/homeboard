@@ -7,6 +7,7 @@ import { hockeyPlugin } from './hockey'
 import { immichPlugin } from './immich'
 import type { AnyPlugin } from './types'
 import { vaccinesPlugin } from './vaccines'
+import { wrappedPlugin } from './wrapped'
 
 export const PLUGINS: AnyPlugin[] = [
   frigatePlugin,
@@ -17,6 +18,7 @@ export const PLUGINS: AnyPlugin[] = [
   garbagePlugin,
   airQualityPlugin,
   vaccinesPlugin,
+  wrappedPlugin,
 ]
 
 export const PLUGIN_MESSAGES = PLUGINS.map((plugin) => plugin.messages)

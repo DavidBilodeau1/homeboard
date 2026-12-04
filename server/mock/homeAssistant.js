@@ -127,12 +127,15 @@ function allStates() {
   return Object.fromEntries(Object.entries(states).map(([id, s]) => [id, { entity_id: id, ...s }]))
 }
 
+/** Tells listeners an entity changed, with its new state, like HA's state_changed event. */
+const emitChange = (entityId) => mockHaEvents.emit('state_changed', entityId, allStates()[entityId])
+
 const targets = (body) => [].concat(body?.entity_id ?? [])
 
 function setState(entityId, state) {
   if (!devices[entityId]) return
   devices[entityId].state = state
-  mockHaEvents.emit('state_changed', entityId)
+  emitChange(entityId)
 }
 
 const toggled = (service, current) => (service === 'turn_on' ? 'on' : service === 'turn_off' ? 'off' : current === 'on' ? 'off' : 'on')
@@ -145,7 +148,7 @@ function updateMediaPlayer(entityId, service, body) {
   if (service === 'volume_set' && typeof body.volume_level === 'number') player.attributes.volume_level = body.volume_level
   if (service === 'media_play_pause') player.state = player.state === 'playing' ? 'paused' : 'playing'
   if (MEDIA_STATES[service]) player.state = MEDIA_STATES[service]
-  mockHaEvents.emit('state_changed', entityId)
+  emitChange(entityId)
 }
 
 function serviceResponse(ids, build) {
@@ -155,7 +158,7 @@ function serviceResponse(ids, build) {
 export function mockHaRouter() {
   const router = express.Router()
   const ok = (res) => res.json([])
-  startGoalFeed(NHL_SENSOR, (id) => mockHaEvents.emit('state_changed', id))
+  startGoalFeed(NHL_SENSOR, emitChange)
 
   router.get('/config', (_req, res) => res.json({ location_name: 'Home', version: 'mock', time_zone: 'America/Toronto' }))
   router.get('/states', (_req, res) => res.json(Object.values(allStates())))
@@ -177,19 +180,19 @@ export function mockHaRouter() {
     const { entity_id: id, item, status } = req.body ?? {}
     const found = todos[id]?.find((i) => i.uid === item || i.summary === item)
     if (found && status) found.status = status
-    mockHaEvents.emit('state_changed', id)
+    emitChange(id)
     ok(res)
   })
   router.post('/services/todo/add_item', (req, res) => {
     const { entity_id: id, item } = req.body ?? {}
     if (todos[id] && item) todos[id].push(...todoItems([[item, false]]))
-    mockHaEvents.emit('state_changed', id)
+    emitChange(id)
     ok(res)
   })
   router.post('/services/todo/remove_item', (req, res) => {
     const { entity_id: id, item } = req.body ?? {}
     if (todos[id]) todos[id] = todos[id].filter((i) => i.uid !== item && i.summary !== item)
-    mockHaEvents.emit('state_changed', id)
+    emitChange(id)
     ok(res)
   })
 
@@ -198,7 +201,7 @@ export function mockHaRouter() {
   router.post('/services/counter/:direction', (req, res) => {
     const id = req.body?.entity_id
     if (id in counters) counters[id] += req.params.direction === 'increment' ? 1 : -1
-    mockHaEvents.emit('state_changed', id)
+    emitChange(id)
     ok(res)
   })
 
@@ -213,7 +216,7 @@ export function mockHaRouter() {
     const climate = devices[id]
     if (climate && typeof req.body.temperature === 'number') climate.attributes.temperature = req.body.temperature
     if (climate && req.body.hvac_mode) climate.state = req.body.hvac_mode
-    mockHaEvents.emit('state_changed', id)
+    emitChange(id)
     ok(res)
   })
   router.post('/services/lock/:service', (req, res) => {

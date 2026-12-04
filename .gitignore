@@ -28,3 +28,6 @@ photos/*
 # bank statements (Money → import) and what was last imported
 *.csv
 config/bank-import.json
+
+# Wrapped plugin journal (daily totals of the home)
+config/journal/

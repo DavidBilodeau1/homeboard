@@ -1,0 +1,13 @@
+{
+  "wrapped.plugin.title": "Wrapped de l’année",
+  "wrapped.plugin.description": "Tient un journal quotidien de la maison (listes, lumières, portes, caméras, thermostat) pour un récap de l’année.",
+  "wrapped.settings.hint": "Chaque jour, le journal garde les totaux de ce que les entités suivies ont fait : les articles ajoutés et cochés dans chaque liste, combien de temps chaque lumière est restée allumée, les détections et les coups de sonnette par heure, les déverrouillages, les armements de l’alarme, les changements au thermostat et les records des compteurs. Il garde des totaux par jour, jamais chaque événement, dans config/journal/<année>.json.",
+  "wrapped.settings.tracked": "Suivi",
+  "wrapped.settings.nothingTracked": "Rien pour l’instant : ajoute des listes, des lumières ou des détecteurs au tableau de bord ou ci-dessous.",
+  "wrapped.settings.trackHint": "Les listes, lumières, serrures, l’alarme, le thermostat et les compteurs de récompenses du tableau de bord sont suivis d’office. Ajoute ici tout le reste, comme les détecteurs de personnes, d’animaux et de véhicules des caméras, ou la sonnette.",
+  "wrapped.journal.saveFirst": "Enregistre avec le plugin activé pour démarrer le journal.",
+  "wrapped.journal.starting": "Le journal démarre d’ici une minute.",
+  "wrapped.journal.running_one": "Journal {year} actif depuis le {since} : {count} jour enregistré.",
+  "wrapped.journal.running_other": "Journal {year} actif depuis le {since} : {count} jours enregistrés.",
+  "wrapped.journal.error": "Le journal ne démarre pas : {error}. Il réessaie toutes les 5 minutes."
+}

@@ -22,7 +22,13 @@ export function haProxy({ url, token }) {
   }
 }
 
-/** Calls `onStateChanged(entityId)` for every HA state change; reconnects forever. */
+/** fetch() against HA's REST API at `apiUrl` with the server-held token; `apiPath` is what follows /api. */
+export const haFetch = ({ apiUrl, token }) => (apiPath, init = {}) => fetch(`${apiUrl}${apiPath}`, {
+  ...init,
+  headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json', ...init.headers },
+})
+
+/** Calls `onStateChanged(entityId, newState)` for every HA state change; reconnects forever. */
 export function subscribeToStateChanges({ url, token }, onStateChanged) {
   const connect = () => {
     const ha = new WebSocket(`${url.replace(/^http/, 'ws')}/api/websocket`)
@@ -42,7 +48,7 @@ export function subscribeToStateChanges({ url, token }, onStateChanged) {
         console.error('[homeboard] HA websocket auth failed — check HA_TOKEN')
         ha.close()
       },
-      event: (message) => onStateChanged(message.event?.data?.entity_id ?? ''),
+      event: (message) => onStateChanged(message.event?.data?.entity_id ?? '', message.event?.data?.new_state),
     }
 
     ha.on('message', (data) => {

@@ -63,10 +63,13 @@ describe('validateConfig', () => {
     expect(validateConfig(withPlugin('expensave', { calendars: [{ name: 'no id' }] }))).toMatch(/plugins\.expensave: calendars/)
     expect(validateConfig(withPlugin('airQuality', { safeMax: 'low' }))).toMatch(/safeMax/)
     expect(validateConfig(withPlugin('garbage', { collections: [{ entity: 'sensor.x' }] }))).toMatch(/collections/)
+    expect(validateConfig(withPlugin('wrapped', { track: [{ entity: 'binary_sensor.x' }] }))).toMatch(/plugins\.wrapped: track/)
+    expect(validateConfig(withPlugin('wrapped', { track: [{ name: 'Pool', entity: 'sensor.pool' }] }))).toMatch(/track entities/)
   })
 
   it('accepts an enabled plugin before it is set up', () => {
     expect(validateConfig(withPlugin('hockey', {}))).toBeNull()
     expect(validateConfig(withPlugin('frigate', { cameras: ['front_door'], refreshSeconds: 5 }))).toBeNull()
+    expect(validateConfig(withPlugin('wrapped', { track: [{ name: 'Allée', entity: 'binary_sensor.driveway_person' }, { name: '', entity: null }] }))).toBeNull()
   })
 })
